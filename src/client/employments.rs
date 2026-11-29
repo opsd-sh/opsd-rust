@@ -24,6 +24,11 @@ impl OpsdClient {
         business_id: BusinessId,
         request: &ImportEmploymentRequest,
     ) -> Result<CreateEmploymentResponse, Error> {
+        if request.payroll_import.payroll_id == ImportPayrollId::Generate
+            && request.payroll_import.idempotency_key.is_none()
+        {
+            return Err(Error::MissingImportIdempotencyKey);
+        }
         self.post_employment(business_id, request).await
     }
 
