@@ -25,8 +25,15 @@ pub struct ImportEmploymentRequest {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct PayrollImport {
-    /// Exact payroll ID used by the previous software in this PAYE scheme.
-    pub payroll_id: String,
+    #[serde(flatten)]
+    pub payroll_id: ImportPayrollId,
+    /// Use the same UUID on every attempt of one import. Required for a generated payroll ID.
+    #[serde(
+        default,
+        deserialize_with = "supplied",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub idempotency_key: Option<uuid::Uuid>,
     pub tax_year_start: i32,
     /// Payday covered by the latest accepted figures for this employment.
     pub last_payment_date: EmploymentDate,
@@ -42,6 +49,34 @@ pub struct PayrollImport {
     /// Required when the old software paid this director under AL this year.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub director_history: Option<DirectorHistory>,
+}
+
+/// How a continuing employment will be identified on its next payroll submission.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum ImportPayrollId {
+    /// Exact ID reported by the previous software, including any leading zeros.
+    #[serde(rename = "payroll_id")]
+    Previous(String),
+    /// Use the new Opsd employment's ID when no previous payroll ID is available.
+    #[serde(rename = "generate_payroll_id", with = "generate_payroll_id")]
+    Generate,
+}
+
+// The API represents this choice as the literal `"generate_payroll_id": true`.
+mod generate_payroll_id {
+    use serde::{Deserialize, Deserializer, Serializer, de::Error};
+
+    pub fn serialize<S: Serializer>(serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_bool(true)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<(), D::Error> {
+        if bool::deserialize(deserializer)? {
+            Ok(())
+        } else {
+            Err(D::Error::custom("generate_payroll_id must be true"))
+        }
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -146,4 +181,55 @@ fn supplied<'de, T: Deserialize<'de>, D: serde::Deserializer<'de>>(
     d: D,
 ) -> Result<Option<T>, D::Error> {
     T::deserialize(d).map(Some)
+}
+
+#[cfg(all(test, feature = "client"))]
+mod tests {
+    use super::*;
+    use serde_json::{Value, json};
+
+    fn import_with(fields: Value) -> Value {
+        let mut import = json!({
+            "tax_year_start":2026, "last_payment_date":"2026-10-30", "tax_code":"BR",
+            "tax_treatment":{"basis":"non_cumulative"}, "gross_pay_pence":0, "taxable_pay_pence":0,
+            "income_tax_pence":0, "net_pay_pence":0, "ni":ImportedNi::default()
+        });
+        import
+            .as_object_mut()
+            .unwrap()
+            .extend(fields.as_object().unwrap().clone());
+        import
+    }
+
+    #[test]
+    fn import_payroll_id_choices_round_trip_with_the_original_key() {
+        let key = "941aa24f-3dfd-4c9a-9265-e5e6ca94889e";
+        for fields in [
+            json!({"payroll_id":"00042"}),
+            json!({"payroll_id":"00042","idempotency_key":key}),
+            json!({"generate_payroll_id":true,"idempotency_key":key}),
+        ] {
+            let input = import_with(fields);
+            let import: PayrollImport = serde_json::from_value(input.clone()).unwrap();
+            assert_eq!(serde_json::to_value(import).unwrap(), input);
+        }
+    }
+
+    #[test]
+    fn invalid_import_id_choices_are_rejected() {
+        for fields in [
+            json!({}),
+            json!({"generate_payroll_id":false}),
+            json!({"generate_payroll_id":null}),
+            json!({"payroll_id":"00042","generate_payroll_id":true}),
+            json!({"payroll_id":"00042","idempotency_key":"invalid"}),
+            json!({"payroll_id":"00042","idempotency_key":null}),
+            json!({"payroll_id":"00042","misspelt_field":true}),
+        ] {
+            assert!(
+                serde_json::from_value::<PayrollImport>(import_with(fields.clone())).is_err(),
+                "{fields}"
+            );
+        }
+    }
 }

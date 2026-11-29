@@ -6,6 +6,9 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum Error {
+    #[error("generate_payroll_id requires a payroll_import.idempotency_key")]
+    MissingImportIdempotencyKey,
+
     #[error("could not write download: {0}")]
     WriteDownload(#[from] std::io::Error),
 
