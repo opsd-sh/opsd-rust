@@ -115,7 +115,7 @@ async fn rollover_actions_and_reporting_use_public_routes() {
     let scheme: PayeSchemeId = "66666666-6666-4666-8666-666666666666".parse().unwrap();
     let rollover: PayeSchemeRolloverId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb".parse().unwrap();
     let practice: PracticeId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc".parse().unwrap();
-    let progress = json!({"id":rollover,"paye_scheme_id":scheme,"created_at":DATE,"version":3,"from_tax_year_start":2025,"tax_year_start":2026,"employment_allowance":"not_claiming","tax_code_notices":[],"preparation_failure":null,"status":"in_progress","progress":{"phase":"new_year_eps","final_fps":{"status":"accepted","attempt_id":ATTEMPT,"attempt_count":1},"eps":{"status":"credentials_required_to_send","message":"Supply credentials"}},"available_actions":[{"action":"send_eps"}]});
+    let progress = json!({"id":rollover,"paye_scheme_id":scheme,"created_at":DATE,"version":3,"from_tax_year_start":2025,"tax_year_start":2026,"employment_allowance":"not_claiming","preparation_failure":null,"status":"in_progress","progress":{"phase":"new_year_eps","final_fps":{"status":"accepted","attempt_id":ATTEMPT,"attempt_count":1},"eps":{"status":"credentials_required_to_send","message":"Supply credentials"}},"available_actions":[{"action":"send_eps"}]});
     let empty = json!({"attempts":[],"actions":[],"preparation_failures":[]});
     let history = json!({"rollover_id":rollover,"paye_scheme_id":scheme,"version":3,"current_attempt_id":null,"final_fps":empty,"new_year_eps":empty});
     let reporting = serde_json::to_value(reporting_details()).unwrap();

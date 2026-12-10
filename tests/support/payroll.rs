@@ -70,7 +70,7 @@ async fn payroll_client_preserves_settings_calculations_and_routes() {
     let preview = calculation();
     let mut saved: serde_json::Value = serde_json::from_str(PAYROLL_RUN_DETAILS).unwrap();
     saved["calculation"] = preview.clone();
-    let rollover = json!({"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","paye_scheme_id":"66666666-6666-4666-8666-666666666666","version":1,"created_at":"2026-09-04T12:00:00Z","from_tax_year_start":2025,"tax_year_start":2026,"employment_allowance":"not_claiming","status":"in_progress","progress":{"phase":"final_fps","final_fps":{"attempt_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","attempt_count":1,"status":"pending","message":null}},"available_actions":[],"preparation_failure":null,"tax_code_notices":[{"employment_id":"77777777-7777-4777-8777-777777777777","tax_code":"1257L","tax_basis":"cumulative"}]});
+    let rollover = json!({"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","paye_scheme_id":"66666666-6666-4666-8666-666666666666","version":1,"created_at":"2026-09-04T12:00:00Z","from_tax_year_start":2025,"tax_year_start":2026,"employment_allowance":"not_claiming","status":"in_progress","progress":{"phase":"final_fps","final_fps":{"attempt_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","attempt_count":1,"status":"pending","message":null}},"available_actions":[],"preparation_failure":null});
     let server = MockServer::start(vec![
         json_response(201, &schedule),
         json_response(200, &json!([schedule])),
@@ -195,11 +195,6 @@ async fn payroll_client_preserves_settings_calculations_and_routes() {
         password: HmrcPassword::new("test-password"),
         tax_year_start: 2026,
         employment_allowance: EmploymentAllowance::NotClaiming,
-        tax_code_notices: vec![RolloverTaxCodeNotice {
-            employment_id: employment,
-            tax_code: "1257L".into(),
-            tax_basis: TaxBasis::Cumulative,
-        }],
     };
     assert_eq!(
         serde_json::to_value(

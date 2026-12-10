@@ -102,8 +102,10 @@ inputs. `update_payroll_payment` overrides one draft payment in pence, and
 totals in `details.calculation`. Drafts and historical runs without saved results
 have `None`. Subsequent notices do not rewrite saved results.
 
-`rollover_paye_scheme` takes the destination year, Employment Allowance decision
-and an explicit list of new-year notices (`[]` after checking none apply).
+`rollover_paye_scheme` requires the scheme’s current rollover generation,
+the destination tax year, an explicit Employment Allowance decision and
+Government Gateway credentials. Once the new year opens, apply any new-year
+tax-code notice to the individual employment before its first affected pay run.
 The rollover contract includes opserver sending an end-of-year FPS for the
 closing year and an EPS declaring the Employment Allowance decision for the new
 year, alongside closing the old year and preparing new-year employment settings.
