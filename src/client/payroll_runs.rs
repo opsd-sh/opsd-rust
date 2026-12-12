@@ -329,14 +329,35 @@ impl OpsdClient {
 
 use crate::types::*;
 impl OpsdClient {
-    /// Calculates a draft using current settings without saving results.
-    pub async fn preview_payroll_run(
+    /// Sets or clears the reason on the reviewed draft. Returns its resulting version.
+    pub async fn set_payroll_run_late_reporting_reason(
         &self,
         business_id: BusinessId,
         payroll_run_id: PayrollRunId,
-    ) -> Result<PayrollPreviewResponse, Error> {
+        expected_version: u64,
+        reason: Option<LateReportingReason>,
+    ) -> Result<u64, Error> {
+        #[derive(serde::Deserialize)]
+        struct Updated {
+            version: u64,
+        }
         let url = self.endpoint(&format!(
-            "businesses/{business_id}/payroll-runs/{payroll_run_id}/preview"
+            "businesses/{business_id}/payroll-runs/{payroll_run_id}/late-reporting-reason"
+        ));
+        let response = self.authenticate(self.http_client.put(url)).header(ACCEPT, ACCEPT_JSON.clone())
+            .json(&serde_json::json!({"expected_version": expected_version, "late_reporting_reason": reason})).send().await?;
+        Ok(decode_response::<Updated>(response).await?.version)
+    }
+
+    /// Calculate a draft or reopened run with its saved late-reporting reason.
+    /// The identities, figures, version and IRmark come from one read-only snapshot.
+    pub async fn review_payroll_filing(
+        &self,
+        business_id: BusinessId,
+        payroll_run_id: PayrollRunId,
+    ) -> Result<PayrollFilingReview, Error> {
+        let url = self.endpoint(&format!(
+            "businesses/{business_id}/payroll-runs/{payroll_run_id}/filing-review"
         ));
         let response = self
             .authenticate(self.http_client.get(url))
@@ -345,6 +366,7 @@ impl OpsdClient {
             .await?;
         decode_response(response).await
     }
+
     /// Overrides one saved draft gross payment, without changing regular monthly pay.
     pub async fn update_payroll_payment(
         &self,

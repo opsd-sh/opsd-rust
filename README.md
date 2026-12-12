@@ -95,12 +95,22 @@ cumulative notice, omitted earlier-job amounts retain stored cumulative totals.
 Switching from non-cumulative treatment requires explicit amounts, including
 zero where appropriate. These amounts are separate from this employment's YTD.
 
-`preview_payroll_run` calculates a draft with current settings and saved gross
-inputs. `update_payroll_payment` overrides one draft payment in pence, and
-`discard_payroll_run` deletes a draft. Finalisation stores the calculation;
-`get_payroll_run` and `finalize_payroll_run` retain its payments, inputs, YTD and
+`review_payroll_filing(business_id, payroll_run_id)` calculates a draft or
+reopened run with current settings and saved inputs. The response includes
+`people`, `calculation`, the saved `late_reporting_reason`, `version` and `irmark`
+from one read-only snapshot. No payroll subscription is required.
+
+`update_payroll_payment` overrides one draft payment in pence, and
+`discard_payroll_run` deletes a draft. Finalisation stores the calculation.
+`get_payroll_run` and `finalize_payroll_run` expose its payments, inputs, YTD and
 totals in `details.calculation`. Drafts and historical runs without saved results
 have `None`. Subsequent notices do not rewrite saved results.
+
+To set or clear a draft reason, call `set_payroll_run_late_reporting_reason`
+with the reviewed version. After any change, run `review_payroll_filing` again.
+Check the reason and figures, then pass the version and IRmark as `expected_version` and
+`expected_irmark` to `finalize_payroll_run`. If the filing changes, the server
+returns HTTP 409. Review the updated filing before confirming again.
 
 `rollover_paye_scheme` requires the scheme’s current rollover generation,
 the destination tax year, an explicit Employment Allowance decision and
@@ -132,9 +142,9 @@ Practice creation requires `PracticeReportingDetails`. Read or replace them with
 `get_practice_hmrc_reporting` and `update_practice_hmrc_reporting`. Scheme creation
 also accepts an optional Corporation Tax `company_utr`.
 
-`finalize_payroll_run` takes `FinalizePayrollRunRequest`: the run's current
-`version`, Government Gateway sender ID and `HmrcPassword`, plus an optional
-late-reporting reason. Successful HTTP completion does not mean HMRC acceptance.
+`finalize_payroll_run` takes a `FinalizePayrollRunRequest` containing the
+reviewed version and IRmark, Government Gateway sender ID and `HmrcPassword`.
+Successful HTTP completion does not mean HMRC acceptance.
 `PayrollRunStatus::Finalized` carries submission progress; `::Accepted` establishes
 acceptance. Read `available_actions` before retrying, reopening, cancelling or
 resuming. Resuming polling requires only the version; reconciliation also needs

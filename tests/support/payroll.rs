@@ -50,7 +50,7 @@ fn director_ni_wire_shapes_preserve_method_decision_and_refunds() {
         assert!(serde_json::from_value::<UpdatePayrollPaymentRequest>(invalid).is_err());
     }
     let mut preview = calculation();
-    let legacy: PayrollPreviewResponse = serde_json::from_value(preview.clone()).unwrap();
+    let legacy: PayrollCalculation = serde_json::from_value(preview.clone()).unwrap();
     assert_eq!(serde_json::to_value(legacy).unwrap(), preview);
     preview["warnings"] = json!([]);
     let payment = &mut preview["payments"][0];
@@ -59,7 +59,7 @@ fn director_ni_wire_shapes_preserve_method_decision_and_refunds() {
     payment["employee_ni_pence"] = json!(-4536);
     payment["employee_ni_deducted_pence"] = json!(-4536);
     payment["employer_funded_employee_ni_pence"] = json!(0);
-    let parsed: PayrollPreviewResponse = serde_json::from_value(preview.clone()).unwrap();
+    let parsed: PayrollCalculation = serde_json::from_value(preview.clone()).unwrap();
     assert_eq!(parsed.payments[0].employee_ni_deducted_pence, Some(-4536));
     assert_eq!(serde_json::to_value(parsed).unwrap(), preview);
 }
@@ -68,6 +68,9 @@ fn director_ni_wire_shapes_preserve_method_decision_and_refunds() {
 async fn payroll_client_preserves_settings_calculations_and_routes() {
     let schedule = json!({"id":"99999999-9999-4999-8999-999999999999","paye_scheme_id":"66666666-6666-4666-8666-666666666666","name":"Monthly staff","frequency":"monthly","created_at":"2026-09-04T12:00:00Z"});
     let preview = calculation();
+    let review = json!({"version":0,"irmark":"review-mark","late_reporting_reason":"G",
+        "people":[{"employee_id":"44444444-4444-4444-8444-444444444444","employment_id":preview["payments"][0]["employment_id"],"name":"Alex Smith","payroll_id":"001"}],
+        "calculation":preview});
     let mut saved: serde_json::Value = serde_json::from_str(PAYROLL_RUN_DETAILS).unwrap();
     saved["calculation"] = preview.clone();
     let rollover = json!({"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","paye_scheme_id":"66666666-6666-4666-8666-666666666666","version":1,"created_at":"2026-09-04T12:00:00Z","from_tax_year_start":2025,"tax_year_start":2026,"employment_allowance":"not_claiming","status":"in_progress","progress":{"phase":"final_fps","final_fps":{"attempt_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","attempt_count":1,"status":"pending","message":null}},"available_actions":[],"preparation_failure":null});
@@ -77,7 +80,7 @@ async fn payroll_client_preserves_settings_calculations_and_routes() {
         json(200, EMPLOYMENT),
         json(200, EMPLOYMENT),
         json(200, EMPLOYMENT),
-        json_response(200, &preview),
+        json_response(200, &review),
         json_response(200, &saved),
         json_response(200, &saved),
         no_content(),
@@ -159,8 +162,8 @@ async fn payroll_client_preserves_settings_calculations_and_routes() {
         .await
         .unwrap();
     assert_eq!(
-        serde_json::to_value(client.preview_payroll_run(business, run).await.unwrap()).unwrap(),
-        preview
+        serde_json::to_value(client.review_payroll_filing(business, run).await.unwrap()).unwrap(),
+        review
     );
     assert_eq!(
         serde_json::to_value(client.get_payroll_run(business, run).await.unwrap()).unwrap(),
@@ -214,7 +217,7 @@ async fn payroll_client_preserves_settings_calculations_and_routes() {
         ("GET", format!("employments/{employment}")),
         ("PATCH", format!("employments/{employment}")),
         ("PATCH", format!("employments/{employment}")),
-        ("GET", format!("payroll-runs/{run}/preview")),
+        ("GET", format!("payroll-runs/{run}/filing-review")),
         ("GET", format!("payroll-runs/{run}")),
         ("POST", format!("payroll-runs/{run}/finalize")),
         (
@@ -234,6 +237,11 @@ async fn payroll_client_preserves_settings_calculations_and_routes() {
     assert_json_body(
         &requests[4],
         json!({"tax_code_notice":{"tax_year_start":2026,"tax_code":"1257L","tax_basis":"cumulative","previous_employment":{"taxable_pay_pence":100000,"tax_paid_pence":-200}}}),
+    );
+    assert_json_body(
+        &requests[7],
+        json!({"expected_irmark":"review-mark","expected_version":0,
+        "sender_id":"test-sender","password":"test-password"}),
     );
     assert_json_body(&requests[8], json!({"gross_pay_pence":150000}));
     assert_json_body(&requests[10], serde_json::to_value(request).unwrap());

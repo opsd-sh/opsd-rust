@@ -49,6 +49,19 @@ pub struct SubmissionRejectionReason {
 pub struct SubmissionProgress {
     pub attempt_id: SubmissionAttemptId,
     pub attempt_count: u32,
+    /// Earliest allowed retry for this run. No retry has been scheduled.
+    #[serde(
+        default,
+        with = "time::serde::rfc3339::option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub retry_not_before: Option<OffsetDateTime>,
+    /// `hmrc` when the deadline is known to come from HMRC.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub retry_delay_source: Option<String>,
+    /// A worker is processing the run or a prior attempt remains unresolved.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recovery_block: Option<String>,
     #[serde(with = "time::serde::rfc3339")]
     pub recorded_at: OffsetDateTime,
     #[serde(with = "time::serde::rfc3339::option")]

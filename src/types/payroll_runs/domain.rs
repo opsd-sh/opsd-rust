@@ -83,6 +83,12 @@ pub enum PayrollRunStatus {
         submission: crate::types::SubmissionProgress,
     },
 }
+/// Billing entitlement and suspension at the time the run was read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct FilingAccess {
+    pub agreement_covers_filing: bool,
+    pub suspended: bool,
+}
 /// Payroll run for a PAYE scheme and contractual payment date.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PayrollRun {
@@ -90,8 +96,17 @@ pub struct PayrollRun {
     pub paye_scheme_id: PayeSchemeId,
     pub pay_schedule_id: crate::types::PayScheduleId,
     pub payment_date: PayrollPaymentDate,
+    /// UK calendar comparison when the server read the run. Older servers omit it.
+    pub payday_has_passed: Option<bool>,
+    pub late_reporting_reason: Option<crate::types::LateReportingReason>,
     pub status: PayrollRunStatus,
     pub version: u64,
+    /// Older servers omit filing access.
+    pub filing_access: Option<FilingAccess>,
+    /// Earliest filing time when a reopened run is still subject to a retry delay.
+    pub retry_not_before: Option<OffsetDateTime>,
+    /// `hmrc` when the reopened run's deadline is known to come from HMRC.
+    pub retry_delay_source: Option<String>,
     pub available_actions: Vec<crate::types::SubmissionAction>,
     pub preparation_failure: Option<String>,
     pub revision_id: Option<crate::types::PayrollRevisionId>,
@@ -107,7 +122,7 @@ pub struct PayrollRunDetails {
     pub run: PayrollRun,
     pub employment_ids: Vec<EmploymentId>,
     pub payments: Vec<super::PayrollPayment>,
-    pub calculation: Option<super::PayrollPreviewResponse>,
+    pub calculation: Option<super::PayrollCalculation>,
 }
 
 #[cfg(test)]

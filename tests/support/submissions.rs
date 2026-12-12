@@ -5,6 +5,49 @@ use serde_json::{Value, json};
 const ATTEMPT: &str = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const DATE: &str = "2026-10-01T12:00:00Z";
 
+#[test]
+fn rejected_pay_run_exposes_filing_access_and_retry_deadline() {
+    let mut run: Value = serde_json::from_str(PAYROLL_RUN_DETAILS).unwrap();
+    run["status"] = json!("finalized");
+    run["filing_access"] = json!({"agreement_covers_filing":true,"suspended":true});
+    run["submission"] = json!({"attempt_id":ATTEMPT,"attempt_count":1,"recorded_at":DATE,
+        "initial_outcome_at":DATE,"business_outcome_at":null,"status":"rejected","reason":{"code":"authentication_failed","message":"Rejected"},
+        "retry_not_before":DATE,"retry_delay_source":"hmrc","recovery_block":"processing"});
+    let response: GetPayrollRunResponse = serde_json::from_value(run.clone()).unwrap();
+    assert!(
+        response
+            .details
+            .run
+            .filing_access
+            .as_ref()
+            .unwrap()
+            .suspended
+    );
+    let PayrollRunStatus::Finalized { submission } = &response.details.run.status else {
+        panic!("expected submission");
+    };
+    assert!(submission.retry_not_before.is_some());
+    assert_eq!(serde_json::to_value(response).unwrap(), run);
+}
+
+#[test]
+fn reopened_pay_run_exposes_the_wait_without_a_current_submission() {
+    let mut run: Value = serde_json::from_str(PAYROLL_RUN_DETAILS).unwrap();
+    run["status"] = json!("reopened");
+    run["retry_not_before"] = json!(DATE);
+    run["retry_delay_source"] = json!("hmrc");
+    run["payday_has_passed"] = json!(true);
+    run["late_reporting_reason"] = json!("G");
+    let response: GetPayrollRunResponse = serde_json::from_value(run.clone()).unwrap();
+    assert_eq!(response.details.run.status, PayrollRunStatus::Reopened);
+    assert!(response.details.run.retry_not_before.is_some());
+    assert_eq!(
+        response.details.run.retry_delay_source.as_deref(),
+        Some("hmrc")
+    );
+    assert_eq!(serde_json::to_value(response).unwrap(), run);
+}
+
 #[tokio::test]
 async fn payroll_actions_preserve_versions_credentials_and_progress() {
     let mut pending: Value = serde_json::from_str(PAYROLL_RUN_DETAILS).unwrap();
