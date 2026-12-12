@@ -1,17 +1,8 @@
 use crate::types::{
-    EmploymentAllowance, EmploymentId, HmrcPassword, PayeSchemeId, PayeSchemeRolloverId,
-    SubmissionAttemptId, TaxBasis,
+    EmploymentAllowance, HmrcPassword, PayeSchemeId, PayeSchemeRolloverId, SubmissionAttemptId,
 };
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
-/// Latest applicable new-year instruction for a continuing employment.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RolloverTaxCodeNotice {
-    pub employment_id: EmploymentId,
-    pub tax_code: String,
-    pub tax_basis: TaxBasis,
-}
 /// Start a rollover using the generation read from the scheme. After a lost
 /// response, list existing rollovers instead of silently submitting a new one.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -22,8 +13,6 @@ pub struct RolloverPayeSchemeRequest {
     pub password: HmrcPassword,
     pub tax_year_start: i32,
     pub employment_allowance: EmploymentAllowance,
-    /// Required. Empty means the operator checked and has no new-year notices.
-    pub tax_code_notices: Vec<RolloverTaxCodeNotice>,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RolloverPayeSchemeResponse {
@@ -35,7 +24,6 @@ pub struct RolloverPayeSchemeResponse {
     pub from_tax_year_start: i32,
     pub tax_year_start: i32,
     pub employment_allowance: EmploymentAllowance,
-    pub tax_code_notices: Vec<RolloverTaxCodeNotice>,
     #[serde(flatten)]
     pub status: PayeSchemeRolloverStatus,
     pub preparation_failure: Option<String>,

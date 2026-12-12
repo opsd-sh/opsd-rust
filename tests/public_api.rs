@@ -558,10 +558,10 @@ fn find_bytes(haystack: &[u8], needle: &[u8]) -> Option<usize> {
 
 fn finalize_request() -> FinalizePayrollRunRequest {
     FinalizePayrollRunRequest {
+        expected_irmark: "review-mark".into(),
         expected_version: 0,
         sender_id: "test-sender".into(),
         password: HmrcPassword::new("test-password"),
-        late_reporting_reason: None,
     }
 }
 fn reporting_details() -> PracticeReportingDetails {

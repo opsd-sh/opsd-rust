@@ -258,10 +258,10 @@ mod tests {
                         "22222222-2222-4222-8222-222222222222".parse().unwrap(),
                         "88888888-8888-4888-8888-888888888888".parse().unwrap(),
                         &FinalizePayrollRunRequest {
+                            expected_irmark: "review-mark".into(),
                             expected_version: 0,
                             sender_id: "synthetic-sender".into(),
                             password: HmrcPassword::new("synthetic-password"),
-                            late_reporting_reason: None,
                         },
                     ),
                 )

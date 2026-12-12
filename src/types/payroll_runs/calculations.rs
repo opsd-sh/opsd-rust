@@ -97,7 +97,7 @@ pub struct PayrollWarning {
 }
 /// Live draft preview, or immutable calculation embedded in a finalised run.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PayrollPreviewResponse {
+pub struct PayrollCalculation {
     /// Older servers omit warnings. A present empty list means the server found none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub warnings: Option<Vec<PayrollWarning>>,
@@ -114,4 +114,24 @@ pub struct NiEarningsBands {
     pub at_lel_pence: i64,
     pub above_lel_to_pt_pence: i64,
     pub above_pt_to_uel_pence: i64,
+}
+
+/// One consistent review of the proposed FPS and its payroll calculation.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct PayrollFilingReview {
+    pub version: u64,
+    pub irmark: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub late_reporting_reason: Option<crate::types::LateReportingReason>,
+    pub people: Vec<FilingReviewEmployment>,
+    pub calculation: PayrollCalculation,
+}
+
+/// Display identity read in the same snapshot as this employment's figures.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FilingReviewEmployment {
+    pub employment_id: crate::types::EmploymentId,
+    pub employee_id: crate::types::EmployeeId,
+    pub payroll_id: String,
+    pub name: String,
 }
