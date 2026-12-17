@@ -21,6 +21,37 @@ pub struct CreateEmployeeRequest {
     pub surname: EmployeeSurname,
 }
 
+/// Optional comparison performed atomically with an employee update.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum ExpectedNumber {
+    #[default]
+    Unchecked,
+    Missing,
+    Value(String),
+}
+
+impl ExpectedNumber {
+    pub(crate) fn unchecked(&self) -> bool {
+        matches!(self, Self::Unchecked)
+    }
+}
+
+impl Serialize for ExpectedNumber {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Value(value) => serializer.serialize_str(value),
+            Self::Missing => serializer.serialize_none(),
+            Self::Unchecked => Err(serde::ser::Error::custom("omit unchecked expectations")),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for ExpectedNumber {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(Option::<String>::deserialize(d)?.map_or(Self::Missing, Self::Value))
+    }
+}
+
 /// Change employee details; the server enforces edits allowed by payroll history.
 #[derive(Default, Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(
@@ -28,6 +59,8 @@ pub struct CreateEmployeeRequest {
     into = "wire::UpdateEmployeeRequest"
 )]
 pub struct UpdateEmployeeRequest {
+    pub expected_passport_number: ExpectedNumber,
+    pub expected_national_insurance_number: ExpectedNumber,
     #[serde(
         default,
         skip_serializing_if = "crate::types::FieldUpdate::is_unchanged"
@@ -145,6 +178,8 @@ impl TryFrom<wire::UpdateEmployeeRequest> for UpdateEmployeeRequest {
 
     fn try_from(value: wire::UpdateEmployeeRequest) -> Result<Self, Self::Error> {
         Ok(Self {
+            expected_passport_number: value.expected_passport_number,
+            expected_national_insurance_number: value.expected_national_insurance_number,
             title: value.title,
             passport_number: value.passport_number,
             date_of_birth: value.date_of_birth,
@@ -164,6 +199,8 @@ impl TryFrom<wire::UpdateEmployeeRequest> for UpdateEmployeeRequest {
 impl From<UpdateEmployeeRequest> for wire::UpdateEmployeeRequest {
     fn from(value: UpdateEmployeeRequest) -> Self {
         Self {
+            expected_passport_number: value.expected_passport_number,
+            expected_national_insurance_number: value.expected_national_insurance_number,
             title: value.title,
             passport_number: value.passport_number,
             date_of_birth: value.date_of_birth,

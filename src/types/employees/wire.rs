@@ -16,6 +16,10 @@ pub(super) struct CreateEmployeeRequest {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub(super) struct UpdateEmployeeRequest {
+    #[serde(default, skip_serializing_if = "super::ExpectedNumber::unchecked")]
+    pub(super) expected_passport_number: super::ExpectedNumber,
+    #[serde(default, skip_serializing_if = "super::ExpectedNumber::unchecked")]
+    pub(super) expected_national_insurance_number: super::ExpectedNumber,
     #[serde(
         default,
         skip_serializing_if = "crate::types::FieldUpdate::is_unchanged"

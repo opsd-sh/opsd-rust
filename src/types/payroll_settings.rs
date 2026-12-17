@@ -62,6 +62,9 @@ macro_rules! string_enum {
 string_enum!(TaxBasis, "tax basis must be cumulative or non_cumulative", {
     Cumulative => "cumulative", NonCumulative => "non_cumulative"
 });
+string_enum!(EmployerType, "employer type must be company or sole_trader", {
+    Company => "company", SoleTrader => "sole_trader"
+});
 string_enum!(EmploymentAllowance, "employment allowance must be claiming or not_claiming", {
     Claiming => "claiming", NotClaiming => "not_claiming"
 });

@@ -138,9 +138,23 @@ optional. `UpdateEmployeeRequest` uses `FieldUpdate::Unchanged`, `::Set(value)`
 and `::Clear` for these nullable fields. Other omitted update fields retain
 their values. The server enforces HMRC validation and payroll-history edit rules.
 
+For optional conflict checks, set `expected_passport_number` or `expected_national_insurance_number`
+on the same update to `ExpectedNumber::Value(previous)` or `ExpectedNumber::Missing`.
+The default `ExpectedNumber::Unchecked` omits the comparison. Any mismatch
+rejects the entire request with HTTP 409.
+
 Practice creation requires `PracticeReportingDetails`. Read or replace them with
 `get_practice_hmrc_reporting` and `update_practice_hmrc_reporting`. Scheme creation
-also accepts an optional Corporation Tax `company_utr`.
+requires `employer_type` (`EmployerType::Company` or `EmployerType::SoleTrader`).
+The optional `utr` is the company’s Corporation Tax UTR or the sole trader’s Self
+Assessment UTR. Use a sole trader’s scheme for their employees only. Director’s
+National Insurance is unavailable for these schemes.
+
+Use `UpdatePayeSchemeRequest::new(scheme.rollover_generation)` and set the changes
+before calling `update_paye_scheme`. A change of employer type requires explicitly
+replacing or clearing any saved `utr` using `FieldUpdate`. Tax year changes go
+through rollover. Pass the reviewed generation to `delete_paye_scheme` to remove
+an unused scheme. Check the current details again after a 409 conflict.
 
 `finalize_payroll_run` takes a `FinalizePayrollRunRequest` containing the
 reviewed version and IRmark, Government Gateway sender ID and `HmrcPassword`.

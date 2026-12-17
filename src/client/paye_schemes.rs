@@ -26,6 +26,44 @@ impl OpsdClient {
         decode_response(response).await
     }
 
+    /// Updates the specified fields if the reviewed scheme generation is current.
+    pub async fn update_paye_scheme(
+        &self,
+        business_id: BusinessId,
+        scheme_id: PayeSchemeId,
+        request: &UpdatePayeSchemeRequest,
+    ) -> Result<UpdatePayeSchemeResponse, Error> {
+        let url = self.endpoint(&format!(
+            "businesses/{business_id}/paye-schemes/{scheme_id}"
+        ));
+        let response = self
+            .authenticate(self.http_client.patch(url))
+            .header(ACCEPT, ACCEPT_JSON.clone())
+            .json(request)
+            .send()
+            .await?;
+        decode_response(response).await
+    }
+
+    /// Deletes a completely unused scheme at its reviewed generation.
+    pub async fn delete_paye_scheme(
+        &self,
+        business_id: BusinessId,
+        scheme_id: PayeSchemeId,
+        expected_generation: u64,
+    ) -> Result<(), Error> {
+        let url = self.endpoint(&format!(
+            "businesses/{business_id}/paye-schemes/{scheme_id}"
+        ));
+        let response = self
+            .authenticate(self.http_client.delete(url))
+            .header(ACCEPT, ACCEPT_JSON.clone())
+            .query(&[("expected_generation", expected_generation)])
+            .send()
+            .await?;
+        super::expect_no_content(response).await
+    }
+
     /// Lists PAYE schemes belonging to a business.
     pub async fn list_paye_schemes(
         &self,
