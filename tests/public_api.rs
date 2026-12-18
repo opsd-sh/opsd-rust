@@ -40,8 +40,11 @@ const MEMBER: &str = r#"{"id":"33333333-3333-4333-8333-333333333333","email":"me
 const OUTGOING_INVITATION: &str = r#"{"id":"44444444-4444-4444-8444-444444444444","email":"invitee@example.com","role":"payroll_operator","status":"pending","expires_at":"2026-09-11T12:00:00Z"}"#;
 const PENDING_INVITATION: &str = r#"{"id":"44444444-4444-4444-8444-444444444444","business_id":"22222222-2222-4222-8222-222222222222","business_name":"Example Ltd","invited_by_email":"admin@example.com","role":"payroll_operator","expires_at":"2026-09-11T12:00:00Z"}"#;
 const EMPLOYEE: &str = r#"{"id":"55555555-5555-4555-8555-555555555555","forenames":["Jamie","Lee"],"surname":"Morgan","created_at":"2026-09-04T12:00:00Z","title":null,"passport_number":null,"date_of_birth":"1985-05-05","sex":"M","address":{"type":"uk","lines":["1 Example Road"],"postcode":"SW1A 1AA"},"national_insurance_number":null}"#;
-const PAYE_SCHEME: &str = r#"{"id":"66666666-6666-4666-8666-666666666666","name":"Monthly payroll","employer_reference":"123/AB456","accounts_office_reference":"123PA00045678","created_at":"2026-09-04T12:00:00Z","tax_year_start":2026,"employment_allowance":"not_claiming","company_utr":null,"rollover_generation":0}"#;
+const EMPLOYEE_SUMMARY: &str = r#"{"id":"55555555-5555-4555-8555-555555555555","forenames":["Jamie","Lee"],"surname":"Morgan"}"#;
+const PAYE_SCHEME: &str = r#"{"id":"66666666-6666-4666-8666-666666666666","name":"Monthly payroll","employer_reference":"123/AB456","accounts_office_reference":"123PA00045678","created_at":"2026-09-04T12:00:00Z","tax_year_start":2026,"employment_allowance":"not_claiming","employer_type":"company","utr":null,"rollover_generation":0}"#;
+const PAYE_SCHEME_SUMMARY: &str = r#"{"id":"66666666-6666-4666-8666-666666666666","name":"Monthly payroll","employer_type":"company","tax_year_start":2026,"employment_allowance":"not_claiming","created_at":"2026-09-04T12:00:00Z","rollover_generation":0}"#;
 const EMPLOYMENT: &str = r#"{"id":"77777777-7777-4777-8777-777777777777","employee_id":"55555555-5555-4555-8555-555555555555","paye_scheme_id":"66666666-6666-4666-8666-666666666666","created_at":"2026-09-04T12:00:00Z","pay_schedule_id":"99999999-9999-4999-8999-999999999999","monthly_gross_pay_pence":300000,"start_date":"2026-09-01","ni_category":"A","tax_year_start":2026,"tax_code":"1257L","tax_basis":"cumulative","reporting_starter_declaration":"A","previous_employment":{"taxable_pay_pence":0,"tax_paid_pence":0},"starter_information":{"type":"checklist","declaration":"A"},"student_loan":"not_applicable","postgraduate_loan":"not_applicable","normal_weekly_hours_band":"thirty_or_more"}"#;
+const EMPLOYMENT_SUMMARY: &str = r#"{"id":"77777777-7777-4777-8777-777777777777","employee_id":"55555555-5555-4555-8555-555555555555","paye_scheme_id":"66666666-6666-4666-8666-666666666666","pay_schedule_id":"99999999-9999-4999-8999-999999999999","start_date":"2026-09-01"}"#;
 const PAYROLL_RUN: &str = r#"{"id":"88888888-8888-4888-8888-888888888888","paye_scheme_id":"66666666-6666-4666-8666-666666666666","payment_date":"2026-09-30","status":"draft","employment_count":1,"finalized_at":null,"finalized_by_user_id":null,"created_at":"2026-09-04T12:00:00Z","pay_schedule_id":"99999999-9999-4999-8999-999999999999","version":0,"available_actions":[],"revision_id":null}"#;
 const PAYROLL_RUN_DETAILS: &str = r#"{"id":"88888888-8888-4888-8888-888888888888","paye_scheme_id":"66666666-6666-4666-8666-666666666666","payment_date":"2026-09-30","status":"accepted","employment_count":1,"finalized_at":"2026-09-04T13:00:00Z","finalized_by_user_id":"33333333-3333-4333-8333-333333333333","created_at":"2026-09-04T12:00:00Z","employment_ids":["77777777-7777-4777-8777-777777777777"],"pay_schedule_id":"99999999-9999-4999-8999-999999999999","payments":[{"employment_id":"77777777-7777-4777-8777-777777777777","gross_pay_pence":300000,"normal_weekly_hours_band":"thirty_or_more"}],"calculation":null,"version":0,"available_actions":[],"revision_id":null}"#;
 
@@ -60,14 +63,14 @@ async fn client_covers_the_public_business_and_payroll_api() {
         json(200, &format!("[{PENDING_INVITATION}]")),
         json(200, BUSINESS),
         no_content(),
-        json(201, EMPLOYEE),
-        json(200, &format!("[{EMPLOYEE}]")),
+        json(201, EMPLOYEE_SUMMARY),
+        json(200, &format!("[{EMPLOYEE_SUMMARY}]")),
         json(200, EMPLOYEE),
-        json(200, EMPLOYEE),
-        json(201, PAYE_SCHEME),
-        json(200, &format!("[{PAYE_SCHEME}]")),
+        json(200, EMPLOYEE_SUMMARY),
+        json(201, PAYE_SCHEME_SUMMARY),
+        json(200, &format!("[{PAYE_SCHEME_SUMMARY}]")),
         json(201, EMPLOYMENT),
-        json(200, &format!("[{EMPLOYMENT}]")),
+        json(200, &format!("[{EMPLOYMENT_SUMMARY}]")),
         json(201, PAYROLL_RUN),
         json(200, &format!("[{PAYROLL_RUN}]")),
         json(200, PAYROLL_RUN_DETAILS),
@@ -179,7 +182,8 @@ async fn client_covers_the_public_business_and_payroll_api() {
         .create_paye_scheme(
             business_id,
             &CreatePayeSchemeRequest {
-                company_utr: None,
+                employer_type: EmployerType::Company,
+                utr: None,
                 name: PayeSchemeName::parse("Monthly payroll").unwrap(),
                 employer_reference: EmployerReference::parse("123/AB456").unwrap(),
                 accounts_office_reference: AccountsOfficeReference::parse("123PA00045678").unwrap(),
@@ -283,7 +287,7 @@ async fn client_covers_the_public_business_and_payroll_api() {
     assert_json_body(
         &requests[16],
         serde_json::json!({
-            "name": "Monthly payroll", "company_utr":null,
+            "name": "Monthly payroll", "employer_type":"company","utr":null,
             "employer_reference": "123/AB456",
             "accounts_office_reference": "123PA00045678",
             "tax_year_start":2026, "employment_allowance":"not_claiming",
@@ -564,6 +568,33 @@ fn finalize_request() -> FinalizePayrollRunRequest {
         password: HmrcPassword::new("test-password"),
     }
 }
+#[test]
+fn sole_trader_schemes_keep_the_employer_type_and_leading_zeroes() {
+    let mut scheme: serde_json::Value = serde_json::from_str(PAYE_SCHEME).unwrap();
+    scheme["employer_type"] = serde_json::json!("sole_trader");
+    scheme["utr"] = serde_json::json!("0123456789");
+    let created: GetPayeSchemeResponse = serde_json::from_value(scheme.clone()).unwrap();
+    assert_eq!(created.scheme.employer_type, EmployerType::SoleTrader);
+    assert_eq!(created.scheme.utr.as_deref(), Some("0123456789"));
+    assert_eq!(serde_json::to_value(created).unwrap(), scheme);
+    let mut summary = scheme.clone();
+    for key in ["utr", "employer_reference", "accounts_office_reference"] {
+        summary.as_object_mut().unwrap().remove(key);
+    }
+    let created: CreatePayeSchemeResponse = serde_json::from_value(summary.clone()).unwrap();
+    assert_eq!(serde_json::to_value(created).unwrap(), summary);
+    let listed: ListPayeSchemesResponse =
+        serde_json::from_value(serde_json::json!([summary])).unwrap();
+    assert_eq!(listed.schemes[0].employer_type, EmployerType::SoleTrader);
+    for key in ["id", "created_at", "rollover_generation"] {
+        scheme.as_object_mut().unwrap().remove(key);
+    }
+    let request: CreatePayeSchemeRequest = serde_json::from_value(scheme.clone()).unwrap();
+    assert_eq!(serde_json::to_value(request).unwrap(), scheme);
+    scheme["employer_type"] = serde_json::json!("unknown");
+    assert!(serde_json::from_value::<CreatePayeSchemeRequest>(scheme).is_err());
+}
+
 fn reporting_details() -> PracticeReportingDetails {
     PracticeReportingDetails {
         name: "Example practice".into(),
@@ -572,4 +603,71 @@ fn reporting_details() -> PracticeReportingDetails {
         email: None,
         telephone: None,
     }
+}
+
+#[tokio::test]
+async fn checked_employee_edit_and_scheme_mutations_use_reviewed_values() {
+    let server = MockServer::start(vec![
+        json(200, EMPLOYEE_SUMMARY),
+        json(200, PAYE_SCHEME_SUMMARY),
+        json(200, PAYE_SCHEME),
+        no_content(),
+    ]);
+    let client = OpsdClient::new_base(
+        server.base_url.clone(),
+        ApiCredential::new("test-token").unwrap(),
+    )
+    .unwrap();
+    let business = BusinessId::from_str("22222222-2222-4222-8222-222222222222").unwrap();
+    let employee = EmployeeId::from_str("55555555-5555-4555-8555-555555555555").unwrap();
+    let scheme = PayeSchemeId::from_str("66666666-6666-4666-8666-666666666666").unwrap();
+    let change = UpdateEmployeeRequest {
+        passport_number: FieldUpdate::Clear,
+        expected_passport_number: ExpectedNumber::Value("000765".into()),
+        national_insurance_number: FieldUpdate::Set("AB123456C".into()),
+        expected_national_insurance_number: ExpectedNumber::Missing,
+        ..Default::default()
+    };
+    let payload = serde_json::json!({"passport_number":null,"expected_passport_number":"000765","national_insurance_number":"AB123456C","expected_national_insurance_number":null});
+    assert_eq!(
+        serde_json::from_value::<UpdateEmployeeRequest>(payload.clone()).unwrap(),
+        change
+    );
+    client
+        .update_employee(business, employee, &change)
+        .await
+        .unwrap();
+    let mut patch = UpdatePayeSchemeRequest::new(9);
+    patch.utr = FieldUpdate::Clear;
+    patch.name = Some(PayeSchemeName::parse("Monthly payroll").unwrap());
+    let updated = client
+        .update_paye_scheme(business, scheme, &patch)
+        .await
+        .unwrap();
+    assert_eq!(updated.scheme.id, scheme);
+    let details = client.get_paye_scheme(business, scheme).await.unwrap();
+    assert_eq!(details.scheme.employer_reference.as_str(), "123/AB456");
+    assert_eq!(
+        serde_json::to_value(details).unwrap(),
+        serde_json::from_str::<serde_json::Value>(PAYE_SCHEME).unwrap()
+    );
+    client
+        .delete_paye_scheme(business, scheme, 10)
+        .await
+        .unwrap();
+    let requests = server.finish();
+    assert_json_body(&requests[0], payload);
+    assert!(requests[1].starts_with(&format!(
+        "PATCH /v1/businesses/{business}/paye-schemes/{scheme} "
+    )));
+    assert_json_body(
+        &requests[1],
+        serde_json::json!({"name":"Monthly payroll","expected_generation":9,"utr":null}),
+    );
+    assert!(requests[2].starts_with(&format!(
+        "GET /v1/businesses/{business}/paye-schemes/{scheme} "
+    )));
+    assert!(requests[3].starts_with(&format!(
+        "DELETE /v1/businesses/{business}/paye-schemes/{scheme}?expected_generation=10 "
+    )));
 }

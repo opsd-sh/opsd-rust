@@ -21,6 +21,37 @@ pub struct CreateEmployeeRequest {
     pub surname: EmployeeSurname,
 }
 
+/// Optional comparison performed atomically with an employee update.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum ExpectedNumber {
+    #[default]
+    Unchecked,
+    Missing,
+    Value(String),
+}
+
+impl ExpectedNumber {
+    pub(crate) fn unchecked(&self) -> bool {
+        matches!(self, Self::Unchecked)
+    }
+}
+
+impl Serialize for ExpectedNumber {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Value(value) => serializer.serialize_str(value),
+            Self::Missing => serializer.serialize_none(),
+            Self::Unchecked => Err(serde::ser::Error::custom("omit unchecked expectations")),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for ExpectedNumber {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(Option::<String>::deserialize(d)?.map_or(Self::Missing, Self::Value))
+    }
+}
+
 /// Change employee details; the server enforces edits allowed by payroll history.
 #[derive(Default, Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(
@@ -28,6 +59,8 @@ pub struct CreateEmployeeRequest {
     into = "wire::UpdateEmployeeRequest"
 )]
 pub struct UpdateEmployeeRequest {
+    pub expected_passport_number: ExpectedNumber,
+    pub expected_national_insurance_number: ExpectedNumber,
     #[serde(
         default,
         skip_serializing_if = "crate::types::FieldUpdate::is_unchanged"
@@ -54,51 +87,78 @@ pub struct UpdateEmployeeRequest {
     pub surname: Option<EmployeeSurname>,
 }
 
-macro_rules! employee_response {
-    ($name:ident, $description:literal) => {
-        #[doc = $description]
-        #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
-        #[serde(try_from = "wire::Employee", into = "wire::Employee")]
-        pub struct $name {
-            pub employee: Employee,
-        }
-
-        impl TryFrom<wire::Employee> for $name {
-            type Error = ParseError;
-
-            fn try_from(value: wire::Employee) -> Result<Self, Self::Error> {
-                Ok(Self {
-                    employee: employee_from_wire(value)?,
-                })
-            }
-        }
-
-        impl From<$name> for wire::Employee {
-            fn from(value: $name) -> Self {
-                employee_into_wire(value.employee)
-            }
-        }
-    };
+/// Minimal employee identity returned by list, create and update.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(try_from = "wire::EmployeeSummary", into = "wire::EmployeeSummary")]
+pub struct EmployeeSummary {
+    pub id: EmployeeId,
+    pub forenames: EmployeeForenames,
+    pub surname: EmployeeSurname,
 }
 
-employee_response!(
-    CreateEmployeeResponse,
-    "Response returned after creating an employee."
-);
-employee_response!(
-    GetEmployeeResponse,
-    "Response returned when getting an employee."
-);
-employee_response!(
-    UpdateEmployeeResponse,
-    "Response returned after changing an employee."
-);
+impl TryFrom<wire::EmployeeSummary> for EmployeeSummary {
+    type Error = ParseError;
+    fn try_from(value: wire::EmployeeSummary) -> Result<Self, Self::Error> {
+        Ok(Self {
+            id: value.id,
+            forenames: EmployeeForenames::parse(value.forenames)?,
+            surname: EmployeeSurname::parse(&value.surname)?,
+        })
+    }
+}
 
-/// Response returned when listing a business's employees.
+impl From<EmployeeSummary> for wire::EmployeeSummary {
+    fn from(value: EmployeeSummary) -> Self {
+        Self {
+            id: value.id,
+            forenames: value
+                .forenames
+                .as_slice()
+                .iter()
+                .map(ToString::to_string)
+                .collect(),
+            surname: value.surname.to_string(),
+        }
+    }
+}
+
+/// Identity of the employee created.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(try_from = "Vec<wire::Employee>", into = "Vec<wire::Employee>")]
+#[serde(transparent)]
+pub struct CreateEmployeeResponse {
+    pub employee: EmployeeSummary,
+}
+
+/// Identity of the employee after the change.
+pub type UpdateEmployeeResponse = CreateEmployeeResponse;
+
+/// Full details returned by an individual employee read.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(try_from = "wire::Employee", into = "wire::Employee")]
+pub struct GetEmployeeResponse {
+    pub employee: Employee,
+}
+
+impl TryFrom<wire::Employee> for GetEmployeeResponse {
+    type Error = ParseError;
+    fn try_from(value: wire::Employee) -> Result<Self, Self::Error> {
+        Ok(Self {
+            employee: employee_from_wire(value)?,
+        })
+    }
+}
+
+impl From<GetEmployeeResponse> for wire::Employee {
+    fn from(value: GetEmployeeResponse) -> Self {
+        employee_into_wire(value.employee)
+    }
+}
+
+/// Employee names and IDs within a business.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(transparent)]
 pub struct ListEmployeesResponse {
-    pub employees: Vec<Employee>,
+    pub employees: Vec<EmployeeSummary>,
 }
 
 impl TryFrom<wire::CreateEmployeeRequest> for CreateEmployeeRequest {
@@ -145,6 +205,8 @@ impl TryFrom<wire::UpdateEmployeeRequest> for UpdateEmployeeRequest {
 
     fn try_from(value: wire::UpdateEmployeeRequest) -> Result<Self, Self::Error> {
         Ok(Self {
+            expected_passport_number: value.expected_passport_number,
+            expected_national_insurance_number: value.expected_national_insurance_number,
             title: value.title,
             passport_number: value.passport_number,
             date_of_birth: value.date_of_birth,
@@ -164,6 +226,8 @@ impl TryFrom<wire::UpdateEmployeeRequest> for UpdateEmployeeRequest {
 impl From<UpdateEmployeeRequest> for wire::UpdateEmployeeRequest {
     fn from(value: UpdateEmployeeRequest) -> Self {
         Self {
+            expected_passport_number: value.expected_passport_number,
+            expected_national_insurance_number: value.expected_national_insurance_number,
             title: value.title,
             passport_number: value.passport_number,
             date_of_birth: value.date_of_birth,
@@ -217,28 +281,5 @@ fn employee_into_wire(value: Employee) -> wire::Employee {
             .collect(),
         surname: value.surname.to_string(),
         created_at: value.created_at,
-    }
-}
-
-impl TryFrom<Vec<wire::Employee>> for ListEmployeesResponse {
-    type Error = ParseError;
-
-    fn try_from(values: Vec<wire::Employee>) -> Result<Self, Self::Error> {
-        Ok(Self {
-            employees: values
-                .into_iter()
-                .map(employee_from_wire)
-                .collect::<Result<_, _>>()?,
-        })
-    }
-}
-
-impl From<ListEmployeesResponse> for Vec<wire::Employee> {
-    fn from(value: ListEmployeesResponse) -> Self {
-        value
-            .employees
-            .into_iter()
-            .map(employee_into_wire)
-            .collect()
     }
 }

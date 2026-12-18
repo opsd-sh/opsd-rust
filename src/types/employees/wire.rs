@@ -16,6 +16,10 @@ pub(super) struct CreateEmployeeRequest {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub(super) struct UpdateEmployeeRequest {
+    #[serde(default, skip_serializing_if = "super::ExpectedNumber::unchecked")]
+    pub(super) expected_passport_number: super::ExpectedNumber,
+    #[serde(default, skip_serializing_if = "super::ExpectedNumber::unchecked")]
+    pub(super) expected_national_insurance_number: super::ExpectedNumber,
     #[serde(
         default,
         skip_serializing_if = "crate::types::FieldUpdate::is_unchanged"
@@ -58,4 +62,11 @@ pub(super) struct Employee {
     pub(super) surname: String,
     #[serde(with = "time::serde::rfc3339")]
     pub(super) created_at: OffsetDateTime,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub(super) struct EmployeeSummary {
+    pub(super) id: crate::types::EmployeeId,
+    pub(super) forenames: Vec<String>,
+    pub(super) surname: String,
 }

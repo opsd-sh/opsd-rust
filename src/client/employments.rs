@@ -48,7 +48,7 @@ impl OpsdClient {
         decode_response(response).await
     }
 
-    /// Lists employments belonging to a business.
+    /// Lists employment IDs, linked record IDs and start dates.
     pub async fn list_employments(
         &self,
         business_id: BusinessId,
