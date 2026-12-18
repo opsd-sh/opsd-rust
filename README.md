@@ -22,6 +22,16 @@ let credential = ApiCredential::new(secret)?;
 let client = OpsdClient::new(credential)?;
 ```
 
+## Payroll summaries and details
+
+- `list_employees`, `create_employee` and `update_employee` return employee IDs
+  and names. Use `get_employee` for personal details and any saved identifiers.
+- `list_employments` returns the employment, employee, PAYE scheme and schedule
+  IDs with the start date. Use `get_employment` for pay and tax settings.
+- `list_paye_schemes`, `create_paye_scheme` and `update_paye_scheme` return
+  summaries including the rollover generation. Use `get_paye_scheme` for a
+  scheme's employer PAYE reference, Accounts Office reference and any saved UTR.
+
 ## Practices and billing
 
 Practice methods follow the business API's membership and invitation pattern:

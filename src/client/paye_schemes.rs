@@ -64,7 +64,24 @@ impl OpsdClient {
         super::expect_no_content(response).await
     }
 
-    /// Lists PAYE schemes belonging to a business.
+    /// Gets one PAYE scheme, including its HMRC references and any saved UTR.
+    pub async fn get_paye_scheme(
+        &self,
+        business_id: BusinessId,
+        scheme_id: PayeSchemeId,
+    ) -> Result<GetPayeSchemeResponse, Error> {
+        let url = self.endpoint(&format!(
+            "businesses/{business_id}/paye-schemes/{scheme_id}"
+        ));
+        let response = self
+            .authenticate(self.http_client.get(url))
+            .header(ACCEPT, ACCEPT_JSON.clone())
+            .send()
+            .await?;
+        decode_response(response).await
+    }
+
+    /// Lists PAYE scheme summaries without HMRC references.
     pub async fn list_paye_schemes(
         &self,
         business_id: BusinessId,

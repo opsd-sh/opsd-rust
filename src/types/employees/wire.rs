@@ -63,3 +63,10 @@ pub(super) struct Employee {
     #[serde(with = "time::serde::rfc3339")]
     pub(super) created_at: OffsetDateTime,
 }
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub(super) struct EmployeeSummary {
+    pub(super) id: crate::types::EmployeeId,
+    pub(super) forenames: Vec<String>,
+    pub(super) surname: String,
+}

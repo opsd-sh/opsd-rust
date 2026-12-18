@@ -49,3 +49,15 @@ pub(super) struct UpdatePayeSchemeRequest {
     )]
     pub utr: crate::types::FieldUpdate<String>,
 }
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub(super) struct PayeSchemeSummary {
+    pub(super) id: crate::types::PayeSchemeId,
+    pub(super) name: String,
+    pub(super) employer_type: crate::types::EmployerType,
+    pub(super) rollover_generation: u64,
+    pub(super) tax_year_start: Option<i32>,
+    pub(super) employment_allowance: Option<crate::types::EmploymentAllowance>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub(super) created_at: OffsetDateTime,
+}

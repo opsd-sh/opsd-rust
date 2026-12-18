@@ -21,18 +21,67 @@ pub struct CreatePayeSchemeRequest {
     pub employment_allowance: crate::types::EmploymentAllowance,
 }
 
-/// Response returned after creating a PAYE scheme.
+/// Scheme settings without HMRC registration references or UTR.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(try_from = "wire::PayeSchemeSummary", into = "wire::PayeSchemeSummary")]
+pub struct PayeSchemeSummary {
+    pub id: PayeSchemeId,
+    pub name: PayeSchemeName,
+    pub employer_type: crate::types::EmployerType,
+    pub rollover_generation: u64,
+    pub tax_year_start: Option<i32>,
+    pub employment_allowance: Option<crate::types::EmploymentAllowance>,
+    pub created_at: time::OffsetDateTime,
+}
+
+impl TryFrom<wire::PayeSchemeSummary> for PayeSchemeSummary {
+    type Error = ParseError;
+    fn try_from(value: wire::PayeSchemeSummary) -> Result<Self, Self::Error> {
+        Ok(Self {
+            id: value.id,
+            name: PayeSchemeName::parse(&value.name)?,
+            employer_type: value.employer_type,
+            rollover_generation: value.rollover_generation,
+            tax_year_start: value.tax_year_start,
+            employment_allowance: value.employment_allowance,
+            created_at: value.created_at,
+        })
+    }
+}
+
+impl From<PayeSchemeSummary> for wire::PayeSchemeSummary {
+    fn from(value: PayeSchemeSummary) -> Self {
+        Self {
+            id: value.id,
+            name: value.name.to_string(),
+            employer_type: value.employer_type,
+            rollover_generation: value.rollover_generation,
+            tax_year_start: value.tax_year_start,
+            employment_allowance: value.employment_allowance,
+            created_at: value.created_at,
+        }
+    }
+}
+
+/// Full scheme details, including HMRC references.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(try_from = "wire::PayeScheme", into = "wire::PayeScheme")]
-pub struct CreatePayeSchemeResponse {
+pub struct GetPayeSchemeResponse {
     pub scheme: PayeScheme,
 }
 
-/// Response returned when listing a business's PAYE schemes.
+/// Summary returned after creating a PAYE scheme.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(try_from = "Vec<wire::PayeScheme>", into = "Vec<wire::PayeScheme>")]
+#[serde(transparent)]
+pub struct CreatePayeSchemeResponse {
+    pub scheme: PayeSchemeSummary,
+}
+
+/// Summaries of a business's PAYE schemes.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(transparent)]
 pub struct ListPayeSchemesResponse {
-    pub schemes: Vec<PayeScheme>,
+    pub schemes: Vec<PayeSchemeSummary>,
 }
 
 impl TryFrom<wire::CreatePayeSchemeRequest> for CreatePayeSchemeRequest {
@@ -99,7 +148,7 @@ fn scheme_into_wire(value: PayeScheme) -> wire::PayeScheme {
     }
 }
 
-impl TryFrom<wire::PayeScheme> for CreatePayeSchemeResponse {
+impl TryFrom<wire::PayeScheme> for GetPayeSchemeResponse {
     type Error = ParseError;
 
     fn try_from(value: wire::PayeScheme) -> Result<Self, Self::Error> {
@@ -109,28 +158,9 @@ impl TryFrom<wire::PayeScheme> for CreatePayeSchemeResponse {
     }
 }
 
-impl From<CreatePayeSchemeResponse> for wire::PayeScheme {
-    fn from(value: CreatePayeSchemeResponse) -> Self {
+impl From<GetPayeSchemeResponse> for wire::PayeScheme {
+    fn from(value: GetPayeSchemeResponse) -> Self {
         scheme_into_wire(value.scheme)
-    }
-}
-
-impl TryFrom<Vec<wire::PayeScheme>> for ListPayeSchemesResponse {
-    type Error = ParseError;
-
-    fn try_from(values: Vec<wire::PayeScheme>) -> Result<Self, Self::Error> {
-        Ok(Self {
-            schemes: values
-                .into_iter()
-                .map(scheme_from_wire)
-                .collect::<Result<_, _>>()?,
-        })
-    }
-}
-
-impl From<ListPayeSchemesResponse> for Vec<wire::PayeScheme> {
-    fn from(value: ListPayeSchemesResponse) -> Self {
-        value.schemes.into_iter().map(scheme_into_wire).collect()
     }
 }
 

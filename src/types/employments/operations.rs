@@ -32,11 +32,21 @@ pub struct CreateEmploymentResponse {
     pub employment: Employment,
 }
 
-/// Response returned when listing a business's employments.
+/// Employment identity, links to related records and start date.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(try_from = "Vec<wire::Employment>", into = "Vec<wire::Employment>")]
+pub struct EmploymentSummary {
+    pub id: EmploymentId,
+    pub employee_id: EmployeeId,
+    pub paye_scheme_id: PayeSchemeId,
+    pub pay_schedule_id: crate::types::PayScheduleId,
+    pub start_date: Option<crate::types::EmploymentDate>,
+}
+
+/// Use get_employment for a job's payroll settings.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(transparent)]
 pub struct ListEmploymentsResponse {
-    pub employments: Vec<Employment>,
+    pub employments: Vec<EmploymentSummary>,
 }
 
 impl From<CreateEmploymentRequest> for wire::CreateEmploymentRequest {
@@ -119,30 +129,7 @@ impl From<CreateEmploymentResponse> for wire::Employment {
     }
 }
 
-impl TryFrom<Vec<wire::Employment>> for ListEmploymentsResponse {
-    type Error = ParseError;
-
-    fn try_from(values: Vec<wire::Employment>) -> Result<Self, Self::Error> {
-        Ok(Self {
-            employments: values
-                .into_iter()
-                .map(employment_from_wire)
-                .collect::<Result<_, _>>()?,
-        })
-    }
-}
-
-impl From<ListEmploymentsResponse> for Vec<wire::Employment> {
-    fn from(value: ListEmploymentsResponse) -> Self {
-        value
-            .employments
-            .into_iter()
-            .map(employment_into_wire)
-            .collect()
-    }
-}
-
-/// Response for reading an employment.
+/// Full details of one employment.
 pub type GetEmploymentResponse = CreateEmploymentResponse;
 /// Response after updating an employment.
 pub type UpdateEmploymentResponse = CreateEmploymentResponse;

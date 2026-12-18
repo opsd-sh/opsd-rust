@@ -10,7 +10,7 @@ use crate::{
 };
 
 impl OpsdClient {
-    /// Creates an employee belonging to a business.
+    /// Creates an employee and returns their ID and name.
     pub async fn create_employee(
         &self,
         business_id: BusinessId,
@@ -27,7 +27,7 @@ impl OpsdClient {
         decode_response(response).await
     }
 
-    /// Lists employees belonging to a business.
+    /// Lists employee IDs and names.
     pub async fn list_employees(
         &self,
         business_id: BusinessId,
@@ -58,7 +58,7 @@ impl OpsdClient {
         decode_response(response).await
     }
 
-    /// Changes an employee's name.
+    /// Updates personal details and returns the employee ID and current name.
     pub async fn update_employee(
         &self,
         business_id: BusinessId,
